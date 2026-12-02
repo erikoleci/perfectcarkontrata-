@@ -17,6 +17,7 @@
   function usDate(m, d, y) { return normDate(d, m, y); } // SHBA: MM/DD/YYYY
   const cleanName = s => (s || "").replace(/[^A-ZÇËÄÖÜÉÈÁÀÍÓÚÑŠŽĆČĐ' -]/g, " ").replace(/\s+/g, " ").trim();
   // heq shenjat e tepërta dhe korrigjon shkronjat që OCR i ngatërron me shifra mes shifrave (I→1, O→0, L→1, S→5, B→8)
+  const plain = s => String(s || "").replace(/[^A-Z0-9]/g, "");
   const cleanId = s => (s || "").replace(/[^A-Z0-9-]/g, "")
     .replace(/(\d)([OILSB])(?=[\d-]|$)/g, (m, a, b) => a + ({ O: "0", I: "1", L: "1", S: "5", B: "8" })[b])
     .replace(/(\d)([OILSB])(?=[\d-]|$)/g, (m, a, b) => a + ({ O: "0", I: "1", L: "1", S: "5", B: "8" })[b]);
@@ -57,15 +58,25 @@
   }
   function numbered(orig) {
     const f = {}, fo = {};
+    // korrigjo gabimet e zakonshme të OCR te etiketat: "4 d." → "4d.", "S." → "5.", "Ad." → "4d."
+    orig = orig.replace(/(^|\s)4\s+([a-dA-D])[.,:]/g, "$14$2.").replace(/(^|\s)[Ss][.,:](?=\s)/g, "$15.")
+               .replace(/(^|\s)A([dD])[.,:](?=\s)/g, "$14$2.").replace(/(^|\s)([1-9]|4[a-dA-D]);(?=\s)/g, "$1$2.");
     // etiketat me pikë ("1.", "4d.") janë më të sigurta; pa pikë vetëm nëse s'ka asnjë me pikë (p.sh. SHBA "1 SMITH")
-    const dotted = (orig.match(/(?:^|\s)(?:4[a-dA-D]|[1-9])\.\s+\S/g) || []).length >= 2;
-    const lab = dotted ? /(?:^|\s)(4[a-dA-D]|[1-9])[.,]\s+(?=\S)/g : /(?:^|\s)(4[a-dA-D]|[1-9])[.,]?\s+(?=\S)/g;
-    orig.split("\n").forEach(line => {
-      const marks = []; let m;
-      lab.lastIndex = 0;
-      while ((m = lab.exec(line))) marks.push({ k: m[1].toUpperCase(), start: m.index, end: lab.lastIndex });
+    const dotted = (orig.match(/(?:^|\s)(?:4[a-dA-D]|[1-9])[.,:](?=\s|$|[A-Za-z0-9])/g) || []).length >= 2;
+    const lab = dotted ? /(?:^|\s)(4[a-dA-D]|[1-9])[.,:](?=\s|$|[A-Za-z0-9])/g : /(?:^|\s)(4[a-dA-D]|[1-9])[.,:]?(?=\s+\S)/g;
+    const lines = orig.split("\n"), marksOf = line => { const r = []; let m; lab.lastIndex = 0;
+      while ((m = lab.exec(line))) r.push({ k: m[1].toUpperCase(), start: m.index, end: lab.lastIndex }); return r; };
+    lines.forEach((line, li) => {
+      const marks = marksOf(line);
       marks.forEach((mk, i) => {
-        const v = line.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : line.length).trim();
+        let v = line.slice(mk.end, i + 1 < marks.length ? marks[i + 1].start : line.length).trim();
+        // vlera në rreshtin pasardhës (p.sh. "5." në një rresht, "C24062041-1" në tjetrin)
+        if (!v && i === marks.length - 1) {
+          for (let j = li + 1; j < Math.min(lines.length, li + 3); j++) {
+            const nl = lines[j].trim(); if (!nl) continue;
+            const nm = marksOf(lines[j]); v = (nm.length ? lines[j].slice(0, nm[0].start) : nl).trim(); break;
+          }
+        }
         if (!v) return;
         if (!(mk.k in f)) { f[mk.k] = v.toUpperCase(); fo[mk.k] = v; }
         else (f["_" + mk.k] = f["_" + mk.k] || []).push(v.toUpperCase());
@@ -110,12 +121,17 @@
     const r = { ...l, ...n };
     if (z) { ["mbiemri", "emri", "dob", "nrId"].forEach(k => { if (z[k]) r[k] = z[k]; }); r.burimi = z.burimi; }
     else r.burimi = "patenta";
-    // nr. personal shqiptar diku në tekst (p.sh. K31104050E), nëse nuk u gjet te 4d
-    if (!r.nrId) { const p = text.match(/\b[A-Z]\d{8}[A-Z]\b/); if (p) r.nrId = p[0]; }
-    // nr. i patentës shqiptare/kosovare diku në tekst (p.sh. C24062041-1)
-    const fixed = text.replace(/(\d)[OIL](?=[\d-])/g, (m, a, b) => a + (m[1] === "O" ? "0" : "1")).replace(/(\d)[OIL](?=[\d-])/g, (m, a) => a + (m[1] === "O" ? "0" : "1"));
-    const lm = fixed.match(/(?:^|[^A-Z0-9])([A-Z€]{1,2})?(\d{8})-(\d)\b/);
-    if (lm && (!r.nrPatente || !/^[A-Z]/.test(r.nrPatente))) r.nrPatente = (lm[1] ? lm[1].replace(/€/g, "C")[0] : "") + lm[2] + "-" + lm[3];
+    // nr. personal shqiptar/kosovar (p.sh. K31104050E) – edhe kur OCR e lexon 0 si O, 1 si I
+    const pid = v => { const m = String(v || "").match(/^([A-Z])([0-9OIL]{8})([A-Z])$/); return m && (m[2].match(/\d/g) || []).length >= 5 ? m[1] + m[2].replace(/O/g, "0").replace(/[IL]/g, "1") + m[3] : null; };
+    if (r.nrId) r.nrId = pid(r.nrId) || r.nrId;
+    if (!r.nrId || !/\d{5,}/.test(r.nrId)) { for (const w of text.split(/[^A-Z0-9]+/)) { const p = pid(w); if (p) { r.nrId = p; break; } } }
+    // nr. i patentës shqiptare/kosovare (p.sh. C24062041-1), edhe me hapësira rreth vizës
+    const fixed = text.replace(/(\d)[OIL](?=[\d\s-])/g, (m, a) => a + (m[1] === "O" ? "0" : "1")).replace(/(\d)[OIL](?=[\d\s-])/g, (m, a) => a + (m[1] === "O" ? "0" : "1"));
+    const lm = fixed.match(/(?:^|[^A-Z0-9])([A-Z€]{1,2})?\s?(\d{8})\s?[-–]\s?(\d)\b/);
+    if (lm && (!r.nrPatente || !/^[A-Z]?\d{8}-\d$/.test(r.nrPatente))) r.nrPatente = (lm[1] ? lm[1].replace(/€/g, "C")[0] : "") + lm[2] + "-" + lm[3];
+    if (r.nrPatente) r.nrPatente = r.nrPatente.replace(/\s+/g, "");
+    // nr. ID nuk duhet të jetë i njëjtë me nr. e patentës
+    if (r.nrId && r.nrPatente && plain(r.nrId) === plain(r.nrPatente)) delete r.nrId;
     // pastrim: emrat duhet të kenë të paktën 2 shkronja
     ["mbiemri", "emri"].forEach(k => { if (r[k] && r[k].replace(/[^A-Z]/g, "").length < 2) delete r[k]; });
     if (r.nrPatente && r.nrPatente.replace(/[^0-9]/g, "").length < 4) delete r.nrPatente;
