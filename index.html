@@ -70,6 +70,11 @@ canvas.sig{width:100%;height:190px;display:block;touch-action:none}
 .check input{width:24px;height:24px;margin:1px 0 0;flex:none}
 .linkbox{word-break:break-all;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
 .hidden{display:none!important}
+.tabs{display:inline-flex;border:1.5px solid #121212;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.tab{font:inherit;font-size:15px;font-weight:600;padding:8px 16px;min-height:40px;border:0;background:#fff;color:#121212;cursor:pointer}
+.tab.on{background:#121212;color:#fff}
+.termslist{margin:0;padding-left:24px;font-size:15.5px;line-height:1.5}
+.termslist li{margin-bottom:6px}
 .rawtxt{white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:8px;padding:10px;max-height:240px;overflow:auto}
 .topnew{gap:10px}
 .card.outbox{border:2px solid #e08a00;background:#fff4e0}
@@ -159,6 +164,15 @@ input.auto{background:#fff8d6;border-color:#e0b800}
 #doc .small{font-size:10.5px;color:#555}
 #doc.pdf{width:715px;padding:0;box-shadow:none}
 #doc .pb{break-before:page;page-break-before:always;height:0}
+#doc .terms h2{text-align:center;font-family:Georgia,"Times New Roman",serif;font-size:15px;margin:2px 0 6px;color:#333;letter-spacing:.02em}
+#doc .terms ol{margin:0 0 10px;padding-left:22px;font-size:10.6px;line-height:1.34}
+#doc .terms li{margin:0 0 1.5px}
+#doc .tacc{border:1.5px dashed #555;padding:8px 12px;margin-top:6px;break-inside:avoid}
+#doc .tchk{font-size:11.5px;margin-bottom:6px}
+#doc .tsig{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+#doc .tline{border-bottom:1px solid #333;min-height:60px;margin:2px 0;display:flex;align-items:flex-end}
+#doc .tline img{max-height:58px;max-width:100%}
+#doc .hand{font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-weight:400;font-size:14px;color:#0b2b8c;text-transform:uppercase}
 #doc .ax h3{font-family:Georgia,serif;font-size:14px;margin:14px 0 6px;color:#333;border-bottom:1.5px solid #333;padding-bottom:3px}
 #doc .ph{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #doc .ph figure{margin:0;break-inside:avoid;page-break-inside:avoid}
@@ -418,16 +432,22 @@ input.auto{background:#fff8d6;border-color:#e0b800}
 
   <div class="card wide hidden" id="intro3">
     <h2>Lexoni kontratën · Read the contract</h2>
-    <p class="hint">Kjo është kontrata me të dhënat tuaja. Lexojeni dhe në fund zgjidhni PO ose JO.</p>
+    <p class="hint">Kjo është kontrata me të dhënat tuaja. Më poshtë janë kushtet e kontratës. Lexojini dhe në fund zgjidhni PO ose JO.</p>
   </div>
 
   <div class="docouter hidden" id="docouter"><div class="scaler" id="scaler"><div id="doc"></div></div></div>
 
+  <div class="card wide hidden" id="termsCard">
+    <div class="tabs"><button type="button" class="tab on" data-l="sq">Shqip</button><button type="button" class="tab" data-l="en">English</button></div>
+    <h2 id="termsTitle">Kushtet e kontratës</h2>
+    <ol class="termslist" id="termsList"></ol>
+  </div>
+
   <div class="card agreebox hidden" id="agreeBox">
     <h2>A jeni dakord me kontratën? · Do you agree with the contract?</h2>
-    <p class="hint">Duke shtypur PO, konfirmoj që të dhënat janë të sakta, pranoj kushtet e kontratës dhe përpunimin e të dhënave të mia personale nga Perfect Car Rental për këtë qira. <i>By pressing YES I confirm the data is correct and accept the contract and the processing of my personal data for this rental.</i></p>
+    <p class="hint">Duke shtypur PO, konfirmoj që të dhënat janë të sakta, që <b>lexova dhe pranoj kushtet e kontratës</b> dhe përpunimin e të dhënave të mia personale nga Perfect Car Rental për këtë qira. <i>By pressing YES I confirm the data is correct and accept the contract and the processing of my personal data for this rental.</i></p>
     <div class="yesno">
-      <button class="btn main big" type="button" id="yes">PO · YES</button>
+      <button class="btn main big" type="button" id="yes">PO, lexova dhe pranoj · YES</button>
       <button class="btn big" type="button" id="no">JO · NO</button>
     </div>
     <div class="msg" id="amsg"></div>
@@ -466,7 +486,50 @@ const CO = {
   pastrimi: 10,                      // € për makinë të pa larë
   // Linku i Google Apps Script (Deploy → Web app). Bosh = pa ruajtje automatike.
   api: "https://script.google.com/macros/s/AKfycbzRuHBcBM0FcQagiUGJ_h-ZBjS48YazaeS2YHla7Ezweu3J1evOeiHr9TnB_0HrwCQTpQ/exec",
-  key: "pcr-2026-kontrata"           // i njëjtë me KEY te Code.gs
+  key: "pcr-2026-kontrata",          // i njëjtë me KEY te Code.gs
+  // KUSHTET E KONTRATËS – ndrysho tekstin këtu (shqip dhe anglisht, me të njëjtën renditje)
+  kushtet: {
+    sq: [
+      "Mosha e shoferit – mbi 20 vjeç.",
+      "Koha minimale e marrjes me qira është 1 ditë.",
+      "Qiramarrësi do të paguajë të gjithë shumën e shkruar në kontratë, pavarësisht se për arsye të ndryshme të tij nuk e përdor makinën.",
+      "Qiramarrësi është përgjegjës të kthejë makinën në gjendjen në të cilën e ka marrë dhe me të gjitha pajisjet e saj.",
+      "Qiramarrësi duhet të njoftojë menjëherë kompaninë në rast aksidenti ose për prishje të makinës.",
+      "Qiramarrja e makinës llogaritet me ditë kalendarike.",
+      "Në rast fajësie në aksident, qiramarrësi ka për detyrim t’i paguajë kompanisë dëmin të cilin ka shkaktuar, dhe në rast pafajësie në aksident nuk ka asnjë detyrim ndaj kompanisë.",
+      "Qiramarrësi është përgjegjës për pjesën estetike të makinës, dëmtimin e disqeve, gomave, pjesën e poshtme, të jashtme dhe të brendshme të mjetit, dhe mban përgjegjësi për defekte mekanike që mund të ndodhin më pas.",
+      "Ndalohet drejtimi i makinës nga persona të tjerë që nuk janë të shkruar në kontratë.",
+      "Për çdo shkelje të ligjit dhe rregullave të qarkullimit rrugor, qiramarrësi është përgjegjës të paguajë çdo gjobë ligjore.",
+      "Për çdo defekt jashtë territorit të Republikës së Shqipërisë është përgjegjësi e qiramarrësit të bëjë riparimin ose kthimin e mjetit në doganë.",
+      "Kufiri i kilometrave është 250 km në ditë; për çdo km të tepërt pagesa është 20 cent për km.",
+      "Qiramarrësit i ndalohet hapja e kofanos pa njoftuar kompaninë.",
+      "Për çdo gërvishtje në makinë (jo thyerje) në pjesën përpara, mbrapa apo dyer, pagesa e dëmit është 100€.",
+      "Ndalohet pirja e duhanit brenda në makinë.",
+      "Shpejtësia e lejuar është sipas tabelave të qarkullimit rrugor.",
+      "Makinat janë të siguruara dhe me dokumentacion të rregullt.",
+      "Në rastin kur tejkalohet limiti i shpejtësisë disa herë, depozita e garancisë nuk kthehet në momentin që dorëzoni makinën, por 3 javë më pas."
+    ],
+    en: [
+      "Driver’s age – over 20 years old.",
+      "Minimum rental period is 1 day.",
+      "The renter must pay the full amount stated in the contract, regardless of whether they use the car or not for any reason.",
+      "The renter is responsible for returning the car in the condition it was rented, along with all its equipment.",
+      "The renter must immediately notify the company in case of an accident or any malfunction of the vehicle.",
+      "The rental of the car is calculated by calendar days.",
+      "In case of fault in an accident, the renter is obligated to pay the company for the damage caused. In case of no fault in the accident, the renter has no obligations toward the company.",
+      "The renter is responsible for the aesthetic condition of the car – damage to rims, tyres, the underside, exterior and interior of the vehicle – and is responsible for mechanical defects that may occur afterwards.",
+      "The car may not be driven by any person not listed in the contract.",
+      "For any violation of the law or traffic regulations, the renter is responsible for paying any fines and for any legal obligations.",
+      "For any defect or issue outside the territory of the Republic of Albania, it is the renter’s responsibility to repair or bring the car back to the nearest customs office.",
+      "The daily mileage limit is 250 km. For any excess mileage, the additional charge is 0.20 EUR per km.",
+      "The renter is prohibited from opening the vehicle’s trunk without notifying the company.",
+      "For any scratch on the vehicle (not breakage) on the front bumper, rear bumper or doors, the damage fee is 100€.",
+      "Smoking inside the car is prohibited.",
+      "The allowed speed is as per road traffic signs.",
+      "The cars are insured and have proper documentation.",
+      "In cases where the speed limit is exceeded multiple times, the security deposit will not be returned at the moment the car is returned, but three weeks later."
+    ]
+  }
 };
 /* ========================================================= */
 
@@ -878,10 +941,17 @@ function setStep(n){
   document.querySelectorAll("#client [data-step]").forEach(sec => sec.classList.toggle("hidden", +sec.dataset.step !== n));
   $("client").classList.toggle("hidden", n > 2); $("view").classList.toggle("hidden", n < 3);
   const show = (id, on) => $(id).classList.toggle("hidden", !on);
-  show("intro3", n === 3); show("docouter", n === 3 || n === 5); show("agreeBox", n === 3);
+  show("intro3", n === 3); show("docouter", n === 3 || n === 5); show("agreeBox", n === 3); show("termsCard", n === 3);
   show("signCard", n === 4); show("doneCard", n === 5); show("doneBar", n === 5);
   window.scrollTo(0, 0); if (n === 3 || n === 5) { fit(); setTimeout(fit, 300); }
 }
+function drawTerms(l){
+  $("termsTitle").textContent = l === "en" ? "Terms of the contract" : "Kushtet e kontratës";
+  $("termsList").innerHTML = CO.kushtet[l].map(t => `<li>${esc(t)}</li>`).join("");
+  document.querySelectorAll("#termsCard .tab").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+}
+document.querySelectorAll("#termsCard .tab").forEach(b => b.onclick = () => drawTerms(b.dataset.l));
+drawTerms("sq");
 const wait = cond => new Promise(r => { const t = setInterval(() => { if (cond()) { clearInterval(t); r(); } }, 250); });
 
 /* Hapi 1 → 2 */
@@ -1019,14 +1089,21 @@ function renderDoc(d, c){
       ${ln("Lloji / Type:", d.kt)}
       <div class="ln">${["1/4","1/2","3/4","Full"].map(v => `<span>${cb(d.kl===v)}${v}</span>`).join("&nbsp;&nbsp;")}</div></div>
   </div>
-  <div class="g">
-    <div class="b sigb"><div class="t">${esc(CO.emri)}</div>
-      <div class="sigline">${d.fs ? `<img src="${d.fs}" alt="">` : ""}</div><div class="small">${esc(CO.perfaqesuesi)}</div></div>
-    <div class="b sigb"><div class="t">Klienti / Client</div>
-      <div class="sigline">${c.sig ? `<img src="${c.sig}" alt="Firma">` : ""}</div>
-      <div class="small">${esc(c.emri)}${c.sig ? ` · Firmosur elektronikisht më ${ts}` : ""}</div></div>
+  <div class="pb"></div>
+  <div class="terms">
+    <h2>KUSHTET E KONTRATËS</h2>
+    <ol>${CO.kushtet.sq.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
+    <h2>GENERAL INFORMATION</h2>
+    <ol>${CO.kushtet.en.map(t => `<li>${esc(t)}</li>`).join("")}</ol>
+    <div class="tacc">
+      <div class="tchk"><span class="cb${c.sig ? " on" : ""}"></span><b>Lexova dhe pranoj kushtet e kontratës / I have read and accept the terms of the contract.</b></div>
+      <div class="tsig">
+        <div><span class="small">${esc(CO.emri)}</span><div class="tline">${d.fs ? `<img src="${d.fs}" alt="">` : ""}</div><span class="small">${esc(CO.perfaqesuesi)}</span></div>
+        <div><span class="small">Klienti / Client – Emër Mbiemër, Firma / Name, Signature</span><div class="tline">${c.sig ? `<img src="${c.sig}" alt="Firma">` : ""}</div><b class="hand">${esc(c.emri)}</b></div>
+      </div>
+      ${c.sig ? `<div class="small" style="margin-top:4px">Pranuar dhe firmosur elektronikisht më ${ts} · Kontrata nr. ${esc(d.s)}</div>` : ""}
+    </div>
   </div>
-
   <div class="pb"></div>
   <div class="ax">
     <h3>Aneks 1 – Dokumentet e klientit / Customer documents</h3>

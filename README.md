@@ -41,14 +41,15 @@ Del ikona **Perfect Car** si aplikacion.
 ### Klienti (4 hapa, një ekran për secilin)
 1. **Dokumentet:** fotografon patentën përpara dhe mbrapa (ID/pasaporta opsionale). Të dhënat lexohen vetë. Pastaj **Vazhdo**.
 2. **Të dhënat:** "A janë të sakta të dhënat tuaja?". Sheh emrin, datëlindjen, nr. ID dhe nr. e patentës, i korrigjon nëse duhet, shton telefonin dhe shtyp **Po, janë të sakta**.
-3. **Kontrata:** e lexon. "A jeni dakord?": **PO** çon te firma; **JO** e lë në të njëjtin ekran.
+3. **Kontrata dhe kushtet:** lexon kontratën dhe **Kushtet e kontratës** (Shqip / English). "A jeni dakord?": **PO, lexova dhe pranoj** çon te firma; **JO** e lë në të njëjtin ekran.
 4. **Firma:** firmos me gisht dhe shtyp **Firmos kontratën**.
 5. **✓ Përfundoi:** kontrata dërgohet vetë me email dhe ruhet në Drive. Mund edhe të dërgohet në WhatsApp, të shkarkohet ose të printohet.
 
 ### PDF-ja
 - Emri i skedarit: **Emri_Mbiemri_DD-MM-VVVV.pdf**, p.sh. `Ervis_Mydini_20-11-2026.pdf`.
-- **Faqja 1:** kontrata e plotë me firmat.
-- **Faqja 2:** ID përpara dhe mbrapa, patenta, dhe poshtë tyre fotot e makinës.
+- **Faqja 1:** kontrata (të dhënat, makina, periudha, pajisjet, dëmtimet, karburanti, depozita).
+- **Faqja 2:** Kushtet e kontratës + General information, dhe **në fund, vetëm një herë**: ☑ "Lexova dhe pranoj", firma e Perfect Car Rental, emri dhe firma e klientit.
+- **Faqja 3:** ID përpara dhe mbrapa, patenta, dhe poshtë tyre fotot e makinës.
 - Ruaji në një dosje, p.sh. në Google Drive, dosja *Kontratat 2026*.
 
 ## 3b. Makinat (flota)
@@ -79,6 +80,8 @@ const CO = {
 ```
 
 Pas çdo ndryshimi në GitHub, faqja përditësohet vetë brenda 1–2 minutash.
+
+Teksti i kushteve është te `index.html`, te `CO.kushtet` (`sq` dhe `en`).
 
 ## 5. Shënime
 
